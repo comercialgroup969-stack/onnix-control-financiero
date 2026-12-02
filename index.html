@@ -4,21 +4,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ONNIX - Control Financiero</title>
+<title>Control Financiero</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--azul:#172554;--azul2:#1d4ed8;--fondo:#f3f6fb;--texto:#172033;--verde:#15803d;--rojo:#b91c1c}
 *{box-sizing:border-box}
-body{margin:0;background:var(--fondo);font-family:Arial,sans-serif;color:var(--texto)}
-header{background:var(--azul);color:white;padding:22px 5%;display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
-header h1{margin:0;font-size:23px}
+body{margin:0;background:#f3f6fb;font-family:Arial,sans-serif;color:#172033}
+header{background:#172554;color:white;padding:20px 5%;display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+header h1{margin:0;font-size:22px}
 header small{opacity:.8}
+header select{min-width:260px;background:white;color:#172033}
 main{max-width:1250px;margin:25px auto;padding:0 18px}
 .card{background:white;padding:22px;border-radius:12px;box-shadow:0 3px 14px #17255412;margin-bottom:20px}
 h2{font-size:19px;margin:0 0 18px}
 .resumen{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px;margin-bottom:20px}
 .resumen .card{margin:0}
-.numero{font-size:25px;font-weight:bold;margin-top:9px;color:var(--azul)}
+.numero{font-size:25px;font-weight:bold;margin-top:9px;color:#172554}
 label{display:block;font-size:13px;font-weight:bold;margin-bottom:6px}
 input,select,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:7px;font-size:14px;background:white}
 textarea{min-height:75px;resize:vertical}
@@ -26,10 +26,10 @@ textarea{min-height:75px;resize:vertical}
 .campo{margin-bottom:13px}
 button{border:0;border-radius:7px;padding:10px 14px;cursor:pointer;font-weight:bold;font-size:13px}
 button:disabled{opacity:.45;cursor:not-allowed}
-.principal{background:var(--azul2);color:white}
+.principal{background:#1d4ed8;color:white}
 .secundario{background:#e2e8f0;color:#1e293b}
-.verde{background:var(--verde);color:white}
-.rojo{background:#fee2e2;color:var(--rojo)}
+.verde{background:#15803d;color:white}
+.rojo{background:#fee2e2;color:#b91c1c}
 .acciones{display:flex;gap:8px;flex-wrap:wrap}
 .filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;align-items:end}
 .tabla-contenedor{overflow-x:auto}
@@ -44,7 +44,6 @@ td button{padding:7px 9px;margin:2px}
 .ok{display:block;background:#dcfce7;color:#166534}
 .error{display:block;background:#fee2e2;color:#991b1b}
 .nota{font-size:12px;color:#64748b;line-height:1.5}
-.oculto{display:none}
 @media(max-width:600px){header{padding:18px}main{padding:0 10px}.card{padding:15px}}
 </style>
 </head>
@@ -52,10 +51,15 @@ td button{padding:7px 9px;margin:2px}
 
 <header>
   <div>
-    <h1>ONNIX | CONTROL FINANCIERO</h1>
-    <small>Registro y seguimiento de pagos a proveedores</small>
+    <h1>CONTROL FINANCIERO</h1>
+    <small id="nombreEmpresaHeader">Selecciona una empresa</small>
   </div>
-  <div id="estadoConexion">Conectando...</div>
+  <div style="min-width:260px">
+    <label style="color:white">EMPRESA ACTIVA</label>
+    <select id="selectorEmpresa">
+      <option value="">Cargando empresas...</option>
+    </select>
+  </div>
 </header>
 
 <main>
@@ -90,7 +94,7 @@ td button{padding:7px 9px;margin:2px}
         </div>
         <div class="campo">
           <label>Valor del pago *</label>
-          <input type="number" id="valor" min="1" step="0.01" required placeholder="Ej. 500000">
+          <input type="number" id="valor" min="1" step="0.01" required>
         </div>
         <div class="campo">
           <label>Tipo de pago *</label>
@@ -122,11 +126,11 @@ td button{padding:7px 9px;margin:2px}
       </div>
       <div class="campo">
         <label>Descripción / Observaciones</label>
-        <textarea id="descripcion" placeholder="Detalle del pago realizado"></textarea>
+        <textarea id="descripcion"></textarea>
       </div>
       <div class="acciones">
         <button class="principal" type="submit" id="btnGuardar">GUARDAR PAGO</button>
-        <button class="secundario" type="button" id="btnCancelar" onclick="limpiarFormulario()">CANCELAR</button>
+        <button class="secundario" type="button" onclick="limpiarFormulario()">CANCELAR</button>
       </div>
     </form>
   </section>
@@ -151,19 +155,14 @@ td button{padding:7px 9px;margin:2px}
         <button class="secundario" type="button" onclick="limpiarFiltros()">VER TODO</button>
       </div>
     </div>
-    <p class="nota">El historial conserva los pagos anteriores. Puedes consultar cualquier periodo y generar el recibo individual de cada pago.</p>
+    <p class="nota">El historial corresponde únicamente a la empresa seleccionada.</p>
     <div class="tabla-contenedor">
       <table>
         <thead>
           <tr>
-            <th>Fecha</th>
-            <th>Proveedor</th>
-            <th>Referencia</th>
-            <th>Tipo</th>
-            <th>Medio</th>
-            <th>Valor</th>
-            <th>Comprobante</th>
-            <th>Acciones</th>
+            <th>Fecha</th><th>Proveedor</th><th>Referencia</th>
+            <th>Tipo</th><th>Medio</th><th>Valor</th>
+            <th>Comprobante</th><th>Acciones</th>
           </tr>
         </thead>
         <tbody id="tablaPagos">
@@ -190,38 +189,48 @@ td button{padding:7px 9px;margin:2px}
       </div>
     </div>
     <p class="nota">
-      Al cerrar un mes, sus pagos quedarán archivados y no podrán registrarse, editarse ni eliminarse.
-      Los recibos y comprobantes seguirán disponibles para consulta e impresión.
-      El cierre no elimina información.
+      El cierre bloquea los pagos de ese mes únicamente para la empresa seleccionada.
+      Los recibos y comprobantes seguirán disponibles.
     </p>
-    <h2 style="margin-top:22px">Meses cerrados</h2>
+    <h2 style="margin-top:22px">Meses cerrados de esta empresa</h2>
     <div id="listaCierres" class="nota">Cargando cierres...</div>
   </section>
 </main>
 
 <script>
 const SUPABASE_URL = "https://yhvogkgwfwkoygzlyack.supabase.co";
-const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlodm9na2d3Zndrb3lnemx5YWNrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNzEyNDcsImV4cCI6MjExMTc0NzI0N30.KWOn_V74z-7xss1whlGBhAFi4HMEqitqOsoXZU5ekCg";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJhdXRoZW50aWNhdGVkIiwicmVmIjoieWh2b2drZ3dmd2tveWd6bHlhY2siLCJyb2xlIjoiYW5vbiIsImlhdCI6MTc5NjE3MTI0NywiZXhwIjoyMTE3NzQ3MjQ3fQ.KWOn_V74z-7xss1whlGBhAFi4HMEqitqOsoXZU5ekCg";
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const BUCKET = "comprobantes-pagos";
 
+const ONNIX_ID = "41b9ded5-56c9-45c1-ab7e-0885f036ccf3";
+
+let empresas = [];
+let empresaActual = null;
 let pagos = [];
 let cierres = [];
 let pagoId = null;
 let comprobanteActual = null;
 
 const $ = id => document.getElementById(id);
+
 const moneda = valor => new Intl.NumberFormat("es-CO", {
-  style:"currency", currency:"COP", maximumFractionDigits:0
+  style:"currency",currency:"COP",maximumFractionDigits:0
 }).format(Number(valor || 0));
 
-function mostrarMensaje(texto, tipo="ok") {
+function mostrarMensaje(texto,tipo="ok") {
   const el = $("mensaje");
   el.textContent = texto;
   el.className = "mensaje " + tipo;
   window.scrollTo({top:0,behavior:"smooth"});
-  setTimeout(() => { el.className = "mensaje"; }, 6000);
+  setTimeout(()=>{el.className="mensaje"},6000);
+}
+
+function escapar(valor) {
+  return String(valor ?? "").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
 }
 
 function periodo(fecha) {
@@ -229,13 +238,61 @@ function periodo(fecha) {
 }
 
 function mesEstaCerrado(fecha) {
-  return cierres.some(c => c.periodo === periodo(fecha));
+  return cierres.some(c=>c.periodo===periodo(fecha));
+}
+
+async function cargarEmpresas() {
+  const {data,error} = await db
+    .from("empresas")
+    .select("id,nombre,nit")
+    .order("nombre");
+
+  if(error) throw error;
+  empresas = data || [];
+
+  if(empresas.length !== 2) {
+    throw new Error("No se encontraron las dos empresas configuradas.");
+  }
+
+  $("selectorEmpresa").innerHTML = empresas.map(e=>
+    `<option value="${e.id}">${escapar(e.nombre)}</option>`
+  ).join("");
+
+  empresaActual = empresas.find(e=>e.id===ONNIX_ID) || empresas[0];
+  $("selectorEmpresa").value = empresaActual.id;
+  mostrarEmpresa();
+}
+
+function mostrarEmpresa() {
+  if(!empresaActual) return;
+  $("nombreEmpresaHeader").textContent =
+    empresaActual.nombre + " | NIT " + empresaActual.nit;
+}
+
+async function cambiarEmpresa() {
+  const id = $("selectorEmpresa").value;
+  empresaActual = empresas.find(e=>e.id===id);
+  if(!empresaActual) return;
+
+  limpiarFormulario();
+  mostrarEmpresa();
+
+  $("tablaPagos").innerHTML =
+    '<tr><td colspan="8">Cargando pagos...</td></tr>';
+
+  try {
+    await cargarCierres();
+    await cargarPagos();
+  } catch(error) {
+    mostrarMensaje("Error al cambiar de empresa: "+error.message,"error");
+  }
 }
 
 async function cargarCierres() {
   const {data,error} = await db
     .from("cierres_mensuales")
     .select("periodo,fecha_cierre")
+    .eq("empresa_id",empresaActual.id)
     .order("periodo",{ascending:false});
 
   if(error) throw error;
@@ -253,13 +310,14 @@ async function cargarPagos() {
     const {data,error} = await db
       .from("pagos")
       .select("*")
+      .eq("empresa_id",empresaActual.id)
       .order("fecha_pago",{ascending:false})
       .order("created_at",{ascending:false})
       .range(inicio,inicio+cantidad-1);
 
     if(error) throw error;
     todos = todos.concat(data || []);
-    if(!data || data.length < cantidad) break;
+    if(!data || data.length<cantidad) break;
     inicio += cantidad;
   }
 
@@ -272,94 +330,96 @@ function actualizarVista() {
   const hasta = $("hasta").value;
   const buscar = $("buscar").value.trim().toLowerCase();
 
-  if(desde && hasta && desde > hasta) {
-    mostrarMensaje("La fecha DESDE no puede ser posterior a la fecha HASTA.","error");
+  if(desde && hasta && desde>hasta) {
+    mostrarMensaje("La fecha DESDE no puede ser posterior a HASTA.","error");
     return;
   }
 
-  const filtrados = pagos.filter(p => {
-    if(desde && p.fecha_pago < desde) return false;
-    if(hasta && p.fecha_pago > hasta) return false;
+  const filtrados = pagos.filter(p=>{
+    if(desde && p.fecha_pago<desde) return false;
+    if(hasta && p.fecha_pago>hasta) return false;
 
-    const texto = [
+    const texto=[
       p.proveedor_nombre,p.concepto,p.observaciones,p.tipo_pago,p.medio_pago
     ].join(" ").toLowerCase();
 
     return !buscar || texto.includes(buscar);
   });
 
-  $("totalRegistros").textContent = filtrados.length;
-  $("totalValor").textContent = moneda(filtrados.reduce((s,p)=>s+Number(p.valor || 0),0));
+  $("totalRegistros").textContent=filtrados.length;
+  $("totalValor").textContent=moneda(
+    filtrados.reduce((s,p)=>s+Number(p.valor||0),0)
+  );
   dibujarTabla(filtrados);
 }
 
 function dibujarTabla(lista) {
-  const tbody = $("tablaPagos");
+  const tbody=$("tablaPagos");
 
   if(!lista.length) {
-    tbody.innerHTML = '<tr><td colspan="8">No hay pagos para mostrar.</td></tr>';
+    tbody.innerHTML='<tr><td colspan="8">No hay pagos para mostrar.</td></tr>';
     return;
   }
 
-  tbody.innerHTML = lista.map(p => {
-    const cerrado = mesEstaCerrado(p.fecha_pago);
-    const id = p.id;
-
+  tbody.innerHTML=lista.map(p=>{
+    const cerrado=mesEstaCerrado(p.fecha_pago);
     return `
       <tr>
-        <td>${escapar(p.fecha_pago || "")}</td>
-        <td>${escapar(p.proveedor_nombre || "")}</td>
+        <td>${escapar(p.fecha_pago)}</td>
+        <td>${escapar(p.proveedor_nombre)}</td>
         <td>${escapar(p.concepto || "")}</td>
-        <td>${escapar(p.tipo_pago || "")}</td>
+        <td>${escapar(p.tipo_pago)}</td>
         <td>${escapar(p.medio_pago || "")}</td>
         <td><b>${moneda(p.valor)}</b></td>
-        <td>${p.comprobante_url ? `<button class="secundario" onclick="verComprobante('${id}')">VER</button>` : "—"}</td>
+        <td>${p.comprobante_url
+          ? `<button class="secundario" onclick="verComprobante('${p.id}')">VER</button>`
+          : "—"}</td>
         <td>
           <div class="acciones">
-            <button class="principal" onclick="imprimirRecibo('${id}')">RECIBO</button>
-            <button class="secundario" ${cerrado ? "disabled" : ""} onclick="editarPago('${id}')">EDITAR</button>
-            <button class="rojo" ${cerrado ? "disabled" : ""} onclick="eliminarPago('${id}')">ELIMINAR</button>
-            ${cerrado ? '<span class="estado cerrado">MES CERRADO</span>' : ""}
+            <button class="principal" onclick="imprimirRecibo('${p.id}')">RECIBO</button>
+            <button class="secundario" ${cerrado?"disabled":""}
+              onclick="editarPago('${p.id}')">EDITAR</button>
+            <button class="rojo" ${cerrado?"disabled":""}
+              onclick="eliminarPago('${p.id}')">ELIMINAR</button>
+            ${cerrado?'<span class="estado cerrado">MES CERRADO</span>':""}
           </div>
         </td>
       </tr>`;
   }).join("");
 }
 
-function escapar(valor) {
-  return String(valor ?? "").replace(/[&<>"']/g, c => ({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  }[c]));
-}
-
 async function obtenerProveedor(nombre,nit) {
-  if(nit) {
-    const {data,error} = await db.from("proveedores")
-      .select("id,nombre,identificacion")
-      .eq("identificacion",nit)
-      .maybeSingle();
+  let consulta=db.from("proveedores")
+    .select("id,nombre,identificacion")
+    .eq("empresa_id",empresaActual.id);
 
-    if(error) throw error;
-    if(data) return data;
-  }
+  if(nit) consulta=consulta.eq("identificacion",nit);
+  else consulta=consulta.eq("nombre",nombre);
 
-  const {data,error} = await db.from("proveedores")
-    .insert({nombre,identificacion:nit || null})
+  const {data,error}=await consulta.maybeSingle();
+  if(error) throw error;
+  if(data) return data;
+
+  const {data:nuevo,error:errorNuevo}=await db.from("proveedores")
+    .insert({
+      nombre,
+      identificacion:nit || null,
+      empresa_id:empresaActual.id
+    })
     .select("id,nombre,identificacion")
     .single();
 
-  if(error) throw error;
-  return data;
+  if(errorNuevo) throw errorNuevo;
+  return nuevo;
 }
 
 async function subirComprobante(archivo) {
   if(!archivo) return null;
 
-  const extension = archivo.name.split(".").pop().toLowerCase();
-  const nombreArchivo = `${crypto.randomUUID()}.${extension}`;
-  const ruta = `${nombreArchivo}`;
+  const extension=archivo.name.split(".").pop().toLowerCase();
+  const ruta=empresaActual.id+"/"+crypto.randomUUID()+"."+extension;
 
-  const {error} = await db.storage.from(BUCKET).upload(ruta,archivo,{
+  const {error}=await db.storage.from(BUCKET).upload(ruta,archivo,{
     upsert:false,
     contentType:archivo.type || "application/octet-stream"
   });
@@ -368,122 +428,136 @@ async function subirComprobante(archivo) {
   return ruta;
 }
 
-$("formPago").addEventListener("submit", async e => {
+$("formPago").addEventListener("submit",async e=>{
   e.preventDefault();
 
-  const fecha = $("fecha").value;
-  if(mesEstaCerrado(fecha)) {
-    mostrarMensaje("No puedes registrar o modificar pagos en un mes que ya está cerrado.","error");
+  if(!empresaActual) {
+    mostrarMensaje("Selecciona una empresa.","error");
     return;
   }
 
-  const boton = $("btnGuardar");
-  boton.disabled = true;
-  boton.textContent = "GUARDANDO...";
+  const fecha=$("fecha").value;
+  if(mesEstaCerrado(fecha)) {
+    mostrarMensaje("No puedes registrar ni modificar pagos en un mes cerrado.","error");
+    return;
+  }
+
+  const boton=$("btnGuardar");
+  boton.disabled=true;
+  boton.textContent="GUARDANDO...";
 
   try {
-    const proveedorNombre = $("proveedor").value.trim();
-    const nit = $("nit").value.trim();
-    const proveedor = await obtenerProveedor(proveedorNombre,nit);
+    const nombre=$("proveedor").value.trim();
+    const nit=$("nit").value.trim();
+    const proveedor=await obtenerProveedor(nombre,nit);
 
-    const archivo = $("comprobante").files[0];
-    let rutaComprobante = comprobanteActual;
+    const archivo=$("comprobante").files[0];
+    let ruta=comprobanteActual;
+    if(archivo) ruta=await subirComprobante(archivo);
 
-    if(archivo) rutaComprobante = await subirComprobante(archivo);
-
-    const registro = {
-      proveedor_id: proveedor.id,
-      proveedor_nombre: proveedorNombre,
-      concepto: $("referencia").value.trim(),
-      tipo_pago: $("tipoPago").value,
-      valor: Number($("valor").value),
-      fecha_pago: fecha,
-      observaciones: $("descripcion").value.trim(),
-      comprobante_url: rutaComprobante,
-      medio_pago: $("medio").value || null
+    const registro={
+      empresa_id:empresaActual.id,
+      proveedor_id:proveedor.id,
+      proveedor_nombre:nombre,
+      concepto:$("referencia").value.trim(),
+      tipo_pago:$("tipoPago").value,
+      valor:Number($("valor").value),
+      fecha_pago:fecha,
+      observaciones:$("descripcion").value.trim(),
+      comprobante_url:ruta,
+      medio_pago:$("medio").value || null
     };
 
     let resultado;
-
     if(pagoId) {
-      resultado = await db.from("pagos").update(registro).eq("id",pagoId);
+      resultado=await db.from("pagos").update(registro).eq("id",pagoId)
+        .eq("empresa_id",empresaActual.id);
     } else {
-      resultado = await db.from("pagos").insert(registro);
+      resultado=await db.from("pagos").insert(registro);
     }
 
     if(resultado.error) throw resultado.error;
 
-    mostrarMensaje(pagoId ? "Pago actualizado correctamente." : "Pago registrado correctamente.");
+    mostrarMensaje(pagoId?"Pago actualizado correctamente.":"Pago registrado correctamente.");
     limpiarFormulario();
     await cargarPagos();
     await cargarCierres();
 
   } catch(error) {
     console.error(error);
-    mostrarMensaje("No fue posible guardar el pago: " + (error.message || "Error desconocido"),"error");
+    mostrarMensaje("No fue posible guardar el pago: "+error.message,"error");
   } finally {
-    boton.disabled = false;
-    boton.textContent = "GUARDAR PAGO";
+    boton.disabled=false;
+    boton.textContent="GUARDAR PAGO";
   }
 });
 
 async function editarPago(id) {
-  const p = pagos.find(x => x.id === id);
+  const p=pagos.find(x=>x.id===id);
   if(!p) return;
 
-  if(mesEstaCerrado(p.fecha_pago)) {
-    mostrarMensaje("Este pago pertenece a un mes cerrado y no se puede editar.","error");
+  if(p.empresa_id!==empresaActual.id) {
+    mostrarMensaje("Este pago pertenece a otra empresa.","error");
     return;
   }
 
-  pagoId = id;
-  comprobanteActual = p.comprobante_url || null;
-
-  $("proveedor").value = p.proveedor_nombre || "";
-  $("nit").value = "";
-
-  if(p.proveedor_id) {
-    const {data} = await db.from("proveedores")
-      .select("identificacion")
-      .eq("id",p.proveedor_id)
-      .maybeSingle();
-    if(data) $("nit").value = data.identificacion || "";
+  if(mesEstaCerrado(p.fecha_pago)) {
+    mostrarMensaje("Este pago pertenece a un mes cerrado.","error");
+    return;
   }
 
-  $("fecha").value = p.fecha_pago || "";
-  $("valor").value = p.valor || "";
-  $("tipoPago").value = p.tipo_pago || "ANTICIPO";
-  $("medio").value = p.medio_pago || "";
-  $("referencia").value = p.concepto || "";
-  $("descripcion").value = p.observaciones || "";
-  $("comprobante").value = "";
+  pagoId=id;
+  comprobanteActual=p.comprobante_url || null;
 
-  $("tituloFormulario").textContent = "Editar pago";
-  $("btnGuardar").textContent = "ACTUALIZAR PAGO";
+  $("proveedor").value=p.proveedor_nombre || "";
+  $("nit").value="";
+
+  if(p.proveedor_id) {
+    const {data}=await db.from("proveedores")
+      .select("identificacion")
+      .eq("id",p.proveedor_id)
+      .eq("empresa_id",empresaActual.id)
+      .maybeSingle();
+    if(data) $("nit").value=data.identificacion || "";
+  }
+
+  $("fecha").value=p.fecha_pago || "";
+  $("valor").value=p.valor || "";
+  $("tipoPago").value=p.tipo_pago || "ANTICIPO";
+  $("medio").value=p.medio_pago || "";
+  $("referencia").value=p.concepto || "";
+  $("descripcion").value=p.observaciones || "";
+  $("comprobante").value="";
+
+  $("tituloFormulario").textContent="Editar pago";
+  $("btnGuardar").textContent="ACTUALIZAR PAGO";
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
 function limpiarFormulario() {
   $("formPago").reset();
-  pagoId = null;
-  comprobanteActual = null;
-  $("tituloFormulario").textContent = "Registrar nuevo pago";
-  $("btnGuardar").textContent = "GUARDAR PAGO";
+  pagoId=null;
+  comprobanteActual=null;
+  $("tituloFormulario").textContent="Registrar nuevo pago";
+  $("btnGuardar").textContent="GUARDAR PAGO";
 }
 
 async function eliminarPago(id) {
-  const p = pagos.find(x => x.id === id);
+  const p=pagos.find(x=>x.id===id);
   if(!p) return;
 
-  if(mesEstaCerrado(p.fecha_pago)) {
-    mostrarMensaje("Este pago pertenece a un mes cerrado y no se puede eliminar.","error");
+  if(p.empresa_id!==empresaActual.id || mesEstaCerrado(p.fecha_pago)) {
+    mostrarMensaje("Este pago no se puede eliminar.","error");
     return;
   }
 
-  if(!confirm(`¿Deseas eliminar el pago de ${p.proveedor_nombre} por ${moneda(p.valor)}? Esta acción no se puede deshacer.`)) return;
+  if(!confirm(`¿Eliminar el pago de ${p.proveedor_nombre} por ${moneda(p.valor)}?`)) return;
 
   try {
-    const {error} = await db.from("pagos").delete().eq("id",id);
+    const {error}=await db.from("pagos").delete()
+      .eq("id",id)
+      .eq("empresa_id",empresaActual.id);
+
     if(error) throw error;
 
     if(p.comprobante_url) {
@@ -493,45 +567,36 @@ async function eliminarPago(id) {
     mostrarMensaje("Pago eliminado correctamente.");
     await cargarPagos();
   } catch(error) {
-    mostrarMensaje("No fue posible eliminar el pago: " + error.message,"error");
+    mostrarMensaje("No fue posible eliminar el pago: "+error.message,"error");
   }
 }
 
 async function verComprobante(id) {
-  const p = pagos.find(x => x.id === id);
+  const p=pagos.find(x=>x.id===id);
   if(!p || !p.comprobante_url) return;
 
   try {
-    const {data,error} = await db.storage.from(BUCKET)
+    const {data,error}=await db.storage.from(BUCKET)
       .createSignedUrl(p.comprobante_url,3600);
 
     if(error) throw error;
     window.open(data.signedUrl,"_blank");
   } catch(error) {
-    mostrarMensaje("No se pudo abrir el comprobante: " + error.message,"error");
+    mostrarMensaje("No se pudo abrir el comprobante: "+error.message,"error");
   }
 }
 
 async function imprimirRecibo(id) {
-  const p = pagos.find(x => x.id === id);
+  const p=pagos.find(x=>x.id===id);
   if(!p) return;
 
-  const ventana = window.open("","_blank","width=800,height=850");
+  const ventana=window.open("","_blank","width=800,height=850");
   if(!ventana) {
-    mostrarMensaje("Permite las ventanas emergentes para imprimir el recibo.","error");
+    mostrarMensaje("Permite las ventanas emergentes para imprimir.","error");
     return;
   }
 
-  let nit = "";
-  if(p.proveedor_id) {
-    const {data} = await db.from("proveedores")
-      .select("identificacion")
-      .eq("id",p.proveedor_id)
-      .maybeSingle();
-    if(data) nit = data.identificacion || "";
-  }
-
-  const numero = "ONX-" + String(p.id).replace(/-/g,"").slice(0,8).toUpperCase();
+  const numero="ONX-"+String(p.id).replace(/-/g,"").slice(0,8).toUpperCase();
 
   ventana.document.write(`
     <!DOCTYPE html>
@@ -542,7 +607,7 @@ async function imprimirRecibo(id) {
       <style>
         body{font-family:Arial,sans-serif;color:#222;padding:35px}
         .recibo{max-width:700px;margin:auto;border:1px solid #bbb;padding:35px}
-        h1{text-align:center;font-size:22px;margin-bottom:5px}
+        h1{text-align:center;font-size:21px;margin-bottom:5px}
         .sub{text-align:center;color:#666;font-size:13px}
         .numero{text-align:right;font-weight:bold;margin:30px 0}
         table{width:100%;border-collapse:collapse;margin-top:20px}
@@ -555,12 +620,12 @@ async function imprimirRecibo(id) {
     </head>
     <body>
       <div class="recibo">
-        <h1>ONNIX</h1>
+        <h1>${escapar(empresaActual.nombre)}</h1>
+        <div class="sub">NIT ${escapar(empresaActual.nit)}</div>
         <div class="sub">RECIBO DE PAGO A PROVEEDOR</div>
         <div class="numero">Recibo No. ${numero}</div>
         <table>
           <tr><td>Proveedor</td><td>${escapar(p.proveedor_nombre)}</td></tr>
-          <tr><td>NIT / Identificación</td><td>${escapar(nit || "No registrado")}</td></tr>
           <tr><td>Fecha de pago</td><td>${escapar(p.fecha_pago)}</td></tr>
           <tr><td>Tipo de pago</td><td>${escapar(p.tipo_pago)}</td></tr>
           <tr><td>Medio de pago</td><td>${escapar(p.medio_pago || "No especificado")}</td></tr>
@@ -568,7 +633,7 @@ async function imprimirRecibo(id) {
           <tr><td>Descripción</td><td>${escapar(p.observaciones || "Sin observaciones")}</td></tr>
         </table>
         <div class="valor">VALOR PAGADO: ${moneda(p.valor)}</div>
-        <div class="pie">Comprobante generado por el sistema de control financiero ONNIX.</div>
+        <div class="pie">Recibo generado por el sistema de control financiero.</div>
       </div>
       <script>window.onload=function(){window.print()}<\/script>
     </body>
@@ -579,81 +644,84 @@ async function imprimirRecibo(id) {
 
 function dibujarCierres() {
   if(!cierres.length) {
-    $("listaCierres").textContent = "Todavía no hay meses cerrados.";
+    $("listaCierres").textContent="Todavía no hay meses cerrados para esta empresa.";
     return;
   }
 
-  $("listaCierres").innerHTML = cierres.map(c =>
+  $("listaCierres").innerHTML=cierres.map(c=>
     `<div style="padding:8px 0;border-bottom:1px solid #e2e8f0">
       <span class="estado cerrado">CERRADO</span>
       <b style="margin-left:8px">${escapar(c.periodo)}</b>
-      <span style="margin-left:8px">Fecha de cierre: ${new Date(c.fecha_cierre).toLocaleString("es-CO")}</span>
+      <span style="margin-left:8px">Fecha: ${new Date(c.fecha_cierre).toLocaleString("es-CO")}</span>
     </div>`
   ).join("");
 }
 
 function actualizarEstadoMes() {
-  const mes = $("mesCierre").value;
+  const mes=$("mesCierre").value;
   if(!mes) {
-    $("estadoMes").textContent = "Seleccione un mes";
-    $("btnCerrarMes").disabled = true;
+    $("estadoMes").textContent="Seleccione un mes";
+    $("btnCerrarMes").disabled=true;
     return;
   }
 
-  const cerrado = cierres.some(c => c.periodo === mes);
-  $("estadoMes").innerHTML = cerrado
+  const cerrado=cierres.some(c=>c.periodo===mes);
+  $("estadoMes").innerHTML=cerrado
     ? '<span class="estado cerrado">MES CERRADO</span>'
     : '<span class="estado abierto">MES ABIERTO</span>';
 
-  $("btnCerrarMes").disabled = cerrado;
+  $("btnCerrarMes").disabled=cerrado;
 }
 
 async function cerrarMes() {
-  const mes = $("mesCierre").value;
+  const mes=$("mesCierre").value;
   if(!mes) {
-    mostrarMensaje("Selecciona primero el mes que deseas cerrar.","error");
+    mostrarMensaje("Selecciona el mes que deseas cerrar.","error");
     return;
   }
 
-  if(cierres.some(c => c.periodo === mes)) {
-    mostrarMensaje("Este mes ya se encuentra cerrado.","error");
+  if(cierres.some(c=>c.periodo===mes)) {
+    mostrarMensaje("Este mes ya está cerrado para esta empresa.","error");
     actualizarEstadoMes();
     return;
   }
 
-  const pagosMes = pagos.filter(p => periodo(p.fecha_pago) === mes);
-  const totalMes = pagosMes.reduce((s,p) => s + Number(p.valor || 0),0);
+  const pagosMes=pagos.filter(p=>periodo(p.fecha_pago)===mes);
+  const totalMes=pagosMes.reduce((s,p)=>s+Number(p.valor||0),0);
 
-  const confirmar = confirm(
-    `¿Confirmas el cierre de ${mes}?\n\n` +
-    `Pagos registrados: ${pagosMes.length}\n` +
-    `Total registrado: ${moneda(totalMes)}\n\n` +
-    `Después del cierre no podrás agregar, editar ni eliminar pagos de ese mes.`
+  const confirmar=confirm(
+    `¿Confirmas el cierre de ${mes} para ${empresaActual.nombre}?\n\n`+
+    `Pagos registrados: ${pagosMes.length}\n`+
+    `Total registrado: ${moneda(totalMes)}\n\n`+
+    `No podrás agregar, editar ni eliminar pagos de ese mes para esta empresa.`
   );
 
   if(!confirmar) return;
 
   try {
-    const {error} = await db.from("cierres_mensuales")
-      .insert({periodo:mes});
+    const {error}=await db.from("cierres_mensuales").insert({
+      periodo:mes,
+      empresa_id:empresaActual.id
+    });
 
     if(error) throw error;
 
     await cargarCierres();
     actualizarVista();
-    mostrarMensaje(`El mes ${mes} fue cerrado correctamente. Sus pagos quedan conservados en el historial.`);
+    mostrarMensaje("Mes cerrado correctamente para "+empresaActual.nombre+".");
   } catch(error) {
-    mostrarMensaje("No fue posible cerrar el mes: " + error.message,"error");
+    mostrarMensaje("No fue posible cerrar el mes: "+error.message,"error");
   }
 }
 
 function limpiarFiltros() {
-  $("desde").value = "";
-  $("hasta").value = "";
-  $("buscar").value = "";
+  $("desde").value="";
+  $("hasta").value="";
+  $("buscar").value="";
   actualizarVista();
 }
 
+$("selectorEmpresa").addEventListener("change",cambiarEmpresa);
 $("mesCierre").addEventListener("change",actualizarEstadoMes);
 $("desde").addEventListener("change",actualizarVista);
 $("hasta").addEventListener("change",actualizarVista);
@@ -661,14 +729,14 @@ $("buscar").addEventListener("input",actualizarVista);
 
 async function iniciar() {
   try {
-    $("mesCierre").value = new Date().toISOString().slice(0,7);
+    $("mesCierre").value=new Date().toISOString().slice(0,7);
+    await cargarEmpresas();
+    mostrarEmpresa();
     await cargarCierres();
     await cargarPagos();
-    $("estadoConexion").textContent = "Sistema conectado";
   } catch(error) {
     console.error(error);
-    $("estadoConexion").textContent = "Error de conexión";
-    mostrarMensaje("No fue posible cargar la información. Revisa la conexión con Supabase: " + error.message,"error");
+    mostrarMensaje("No fue posible cargar el sistema: "+error.message,"error");
   }
 }
 
