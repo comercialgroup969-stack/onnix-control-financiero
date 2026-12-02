@@ -36,7 +36,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
 table{border-collapse:collapse;width:100%;font-size:13px;min-width:900px}
 th,td{padding:12px 9px;border-bottom:1px solid #e2e8f0;text-align:left}
 th{background:#f8fafc;color:#334155}
-td button{padding:7px 9px;margin:2px}
 .estado{display:inline-block;padding:5px 9px;border-radius:20px;font-size:11px;font-weight:bold}
 .abierto{background:#dcfce7;color:#166534}
 .cerrado{background:#fee2e2;color:#991b1b}
@@ -199,11 +198,11 @@ td button{padding:7px 9px;margin:2px}
 
 <script>
 const SUPABASE_URL = "https://yhvogkgwfwkoygzlyack.supabase.co";
-const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ5aHZvZ2tnZ3dmd2tveWd6bHlhY2siLCJyb2xlIjoiYW5vbiIsImlhdCI6MTc5NjE3MTI0NywiZXhwIjoyMTE3NzQ3MjQ3fQ.KWOn_V74z-7xss1whlGBhAFi4HMEqitqOsoXZU5ekCg";YW5vbiIsImlhdCI6MTc5NjE3MTI0NywiZXhwIjoyMTE3NzQ3MjQ3fQ.KWOn_V74z-7xss1whlGBhAFi4HMEqitqOsoXZU5ekCg";
+
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlodm9na2d3Zndrb3lnemx5YWNrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNzEyNDcsImV4cCI6MjExMTc0NzI0N30.KWOn_V74z-7xss1whlGBhAFi4HMEqitqOsoXZU5ekCg";
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const BUCKET = "comprobantes-pagos";
-
 const ONNIX_ID = "41b9ded5-56c9-45c1-ab7e-0885f036ccf3";
 
 let empresas = [];
@@ -248,10 +247,11 @@ async function cargarEmpresas() {
     .order("nombre");
 
   if(error) throw error;
+
   empresas = data || [];
 
   if(empresas.length !== 2) {
-    throw new Error("No se encontraron las dos empresas configuradas.");
+    throw new Error("Se esperaba encontrar las dos empresas. Se encontraron: "+empresas.length);
   }
 
   $("selectorEmpresa").innerHTML = empresas.map(e=>
@@ -470,8 +470,8 @@ $("formPago").addEventListener("submit",async e=>{
 
     let resultado;
     if(pagoId) {
-      resultado=await db.from("pagos").update(registro).eq("id",pagoId)
-        .eq("empresa_id",empresaActual.id);
+      resultado=await db.from("pagos").update(registro)
+        .eq("id",pagoId).eq("empresa_id",empresaActual.id);
     } else {
       resultado=await db.from("pagos").insert(registro);
     }
@@ -513,11 +513,15 @@ async function editarPago(id) {
   $("nit").value="";
 
   if(p.proveedor_id) {
-    const {data}=await db.from("proveedores")
+    const {data,error}=await db.from("proveedores")
       .select("identificacion")
       .eq("id",p.proveedor_id)
       .eq("empresa_id",empresaActual.id)
       .maybeSingle();
+    if(error) {
+      mostrarMensaje("No se pudo consultar el proveedor: "+error.message,"error");
+      return;
+    }
     if(data) $("nit").value=data.identificacion || "";
   }
 
@@ -731,11 +735,10 @@ async function iniciar() {
   try {
     $("mesCierre").value=new Date().toISOString().slice(0,7);
     await cargarEmpresas();
-    mostrarEmpresa();
     await cargarCierres();
     await cargarPagos();
   } catch(error) {
-    console.error(error);
+    console.error("Error al iniciar:",error);
     mostrarMensaje("No fue posible cargar el sistema: "+error.message,"error");
   }
 }
