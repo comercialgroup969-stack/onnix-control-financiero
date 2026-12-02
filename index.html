@@ -5,96 +5,454 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ONNIX | Control Financiero</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f3f5f9;color:#202b3c}
 header{background:#17243b;color:white;padding:25px 7%}
 header h1{margin:0;font-size:25px}
 header p{color:#b8c6d9;margin-bottom:0}
-main{max-width:1100px;margin:30px auto;padding:0 18px}
+main{max-width:1150px;margin:30px auto;padding:0 18px}
 .card{background:white;padding:24px;border-radius:12px;margin-bottom:22px;box-shadow:0 3px 15px #17243b12}
 h2{font-size:19px;margin-top:0}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:15px}
 label{display:block;font-size:13px;font-weight:bold;margin:12px 0 6px}
-input,select,textarea{width:100%;padding:12px;border:1px solid #d9dfE8;border-radius:7px;font-size:14px}
-button{background:#1767c2;color:white;border:0;padding:12px 20px;border-radius:7px;cursor:pointer;font-weight:bold;margin-top:15px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #d9dfe8;border-radius:7px;font-size:14px}
+button{background:#1767c2;color:white;border:0;padding:12px 20px;border-radius:7px;cursor:pointer;font-weight:bold;margin:12px 7px 0 0}
 button:hover{background:#104e96}
+button.secondary{background:#68758a}
+button.edit{padding:7px 11px;margin:0;font-size:12px}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{padding:12px;text-align:left;border-bottom:1px solid #eee}
 th{background:#f3f6fa}
 .table-wrap{overflow-x:auto}
 .amount{font-size:24px;font-weight:bold;color:#1767c2}
 small{color:#65738a}
+.notice{padding:12px;border-radius:7px;background:#eef5ff;color:#244b78;font-size:13px;margin-bottom:15px}
+#mensaje{margin-top:14px;font-weight:bold;font-size:14px}
+a{color:#1767c2}
+@media print{
+  header{background:white;color:black}
+  header p{color:#333}
+  .no-print,form,.notice{display:none!important}
+  body{background:white}
+  .card{box-shadow:none}
+}
 </style>
 </head>
 <body>
+
 <header>
 <h1>ONNIX | CONTROL FINANCIERO</h1>
 <p>Gestión y seguimiento de pagos a proveedores</p>
 </header>
+
 <main>
+
 <section class="card">
 <h2>Resumen de pagos</h2>
 <div class="grid">
-<div><small>Total de pagos registrados</small><div class="amount" id="total">0</div></div>
-<div><small>Valor pagado</small><div class="amount" id="valor">$0</div></div>
+<div>
+<small>Total de pagos registrados</small>
+<div class="amount" id="total">0</div>
+</div>
+<div>
+<small>Valor total pagado</small>
+<div class="amount" id="valor">$0</div>
+</div>
 </div>
 </section>
+
 <section class="card">
-<h2>Registrar nuevo pago</h2>
-<form id="paymentForm">
-<div class="grid">
-<div><label>Proveedor</label><input id="proveedor" required placeholder="Nombre del proveedor"></div>
-<div><label>NIT / Identificación</label><input id="nit" placeholder="NIT o documento"></div>
-<div><label>Fecha de pago</label><input id="fecha" type="date" required></div>
-<div><label>Valor pagado ($)</label><input id="valorPago" type="number" min="1" required placeholder="0"></div>
-<div><label>Medio de pago</label><select id="medio"><option>Transferencia</option><option>Nequi</option><option>Daviplata</option><option>Efectivo</option><option>Otro</option></select></div>
-<div><label>Referencia / Factura</label><input id="referencia" placeholder="Número de factura"></div>
+<h2 id="tituloFormulario">Registrar nuevo pago</h2>
+
+<div class="notice">
+Los pagos y comprobantes se guardan en la base de datos en línea.
 </div>
-<label>Descripción</label>
+
+<form id="paymentForm">
+<input type="hidden" id="pagoId">
+
+<div class="grid">
+<div>
+<label>Proveedor *</label>
+<input id="proveedor" required placeholder="Nombre del proveedor">
+</div>
+
+<div>
+<label>NIT / Identificación</label>
+<input id="nit" placeholder="NIT o documento">
+</div>
+
+<div>
+<label>Fecha de pago *</label>
+<input id="fecha" type="date" required>
+</div>
+
+<div>
+<label>Valor pagado ($) *</label>
+<input id="valorPago" type="number" min="1" step="1" required placeholder="Ej. 250000">
+</div>
+
+<div>
+<label>Medio de pago *</label>
+<select id="medio" required>
+<option value="Transferencia">Transferencia</option>
+<option value="Nequi">Nequi</option>
+<option value="Daviplata">Daviplata</option>
+<option value="Efectivo">Efectivo</option>
+<option value="Otro">Otro</option>
+</select>
+</div>
+
+<div>
+<label>Referencia / Factura</label>
+<input id="referencia" placeholder="Número de factura o referencia">
+</div>
+</div>
+
+<label>Descripción / Observaciones</label>
 <textarea id="descripcion" rows="2" placeholder="Detalle del pago"></textarea>
+
 <label>Comprobante de pago (PDF o imagen)</label>
 <input id="comprobante" type="file" accept=".pdf,image/*">
-<button type="submit">Guardar pago</button>
+<small>Si estás editando un pago, puedes dejar este espacio vacío para conservar el comprobante anterior.</small>
+
+<div>
+<button type="submit" id="btnGuardar">Guardar pago</button>
+<button type="button" class="secondary" id="btnCancelar" style="display:none">Cancelar edición</button>
+</div>
+
+<div id="mensaje"></div>
 </form>
 </section>
+
 <section class="card">
 <h2>Historial de pagos</h2>
+
+<div class="grid no-print">
+<div>
+<label>Buscar proveedor</label>
+<input id="buscar" placeholder="Escribe el nombre del proveedor">
+</div>
+<div>
+<label>Filtrar por fecha</label>
+<input id="filtroFecha" type="date">
+</div>
+</div>
+
 <div class="table-wrap">
 <table>
-<thead><tr><th>Fecha</th><th>Proveedor</th><th>Referencia</th><th>Medio</th><th>Valor</th><th>Comprobante</th></tr></thead>
-<tbody id="historial"><tr><td colspan="6">No hay pagos registrados</td></tr></tbody>
+<thead>
+<tr>
+<th>Fecha</th>
+<th>Proveedor</th>
+<th>Referencia</th>
+<th>Medio</th>
+<th>Valor</th>
+<th>Comprobante</th>
+<th class="no-print">Acción</th>
+</tr>
+</thead>
+<tbody id="historial">
+<tr><td colspan="7">Cargando pagos...</td></tr>
+</tbody>
 </table>
 </div>
-<button onclick="window.print()">Imprimir historial</button>
+
+<button class="no-print" onclick="window.print()">Imprimir historial</button>
 </section>
+
 </main>
+
 <script>
-let pagos=JSON.parse(localStorage.getItem('onnixPagos')||'[]');
-const formato=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(n);
-function render(){
-document.getElementById('total').textContent=pagos.length;
-document.getElementById('valor').textContent=formato(pagos.reduce((s,p)=>s+Number(p.valor),0));
-document.getElementById('historial').innerHTML=pagos.length?pagos.map(p=>`<tr><td>${p.fecha}</td><td>${p.proveedor}</td><td>${p.referencia}</td><td>${p.medio}</td><td>${formato(p.valor)}</td><td>${p.archivo||'Sin archivo'}</td></tr>`).join(''):'<tr><td colspan="6">No hay pagos registrados</td></tr>';
+const SUPABASE_URL = "https://yhvogkgwfwkoygzlyack.supabase.co";
+const SUPABASE_KEY = "sb_publishable_qRO2ANsVekfkXLrz9EuJ7w_sUUhKYxj";
+const BUCKET = "comprobantes-pagos";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let pagos = [];
+
+const formato = numero =>
+  new Intl.NumberFormat("es-CO", {
+    style: "currency",
+    currency: "COP",
+    maximumFractionDigits: 0
+  }).format(Number(numero || 0));
+
+function escapar(texto) {
+  return String(texto ?? "").replace(/[&<>"']/g, caracter => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[caracter]);
 }
-document.getElementById('paymentForm').addEventListener('submit',e=>{
-e.preventDefault();
-const f=document.getElementById('comprobante').files[0];
-pagos.push({
-proveedor:document.getElementById('proveedor').value,
-nit:document.getElementById('nit').value,
-fecha:document.getElementById('fecha').value,
-valor:document.getElementById('valorPago').value,
-medio:document.getElementById('medio').value,
-referencia:document.getElementById('referencia').value,
-archivo:f?f.name:''
+
+function mostrarMensaje(texto, error = false) {
+  const elemento = document.getElementById("mensaje");
+  elemento.textContent = texto;
+  elemento.style.color = error ? "#b42318" : "#167044";
+}
+
+async function cargarPagos() {
+  const tabla = document.getElementById("historial");
+  tabla.innerHTML = '<tr><td colspan="7">Cargando pagos...</td></tr>';
+
+  const { data, error } = await db
+    .from("pagos")
+    .select("*")
+    .order("fecha_pago", { ascending: false });
+
+  if (error) {
+    tabla.innerHTML = '<tr><td colspan="7">No fue posible cargar los pagos.</td></tr>';
+    mostrarMensaje("Error al consultar los pagos: " + error.message, true);
+    return;
+  }
+
+  pagos = data || [];
+  actualizarVista();
+}
+
+async function obtenerEnlaceComprobante(ruta) {
+  if (!ruta) return null;
+
+  const { data, error } = await db.storage
+    .from(BUCKET)
+    .createSignedUrl(ruta, 3600);
+
+  if (error) {
+    console.error("Error al generar enlace:", error.message);
+    return null;
+  }
+
+  return data.signedUrl;
+}
+
+function actualizarVista() {
+  document.getElementById("total").textContent = pagos.length;
+
+  const suma = pagos.reduce(
+    (acumulado, pago) => acumulado + Number(pago.valor || 0), 0
+  );
+
+  document.getElementById("valor").textContent = formato(suma);
+
+  const busqueda = document.getElementById("buscar").value
+    .trim().toLowerCase();
+
+  const fechaFiltro = document.getElementById("filtroFecha").value;
+
+  const filtrados = pagos.filter(pago => {
+    const coincideProveedor = (pago.proveedor_nombre || "")
+      .toLowerCase().includes(busqueda);
+
+    const coincideFecha = !fechaFiltro || pago.fecha_pago === fechaFiltro;
+
+    return coincideProveedor && coincideFecha;
+  });
+
+  dibujarTabla(filtrados);
+}
+
+async function dibujarTabla(lista) {
+  const tabla = document.getElementById("historial");
+
+  if (!lista.length) {
+    tabla.innerHTML = '<tr><td colspan="7">No hay pagos para mostrar.</td></tr>';
+    return;
+  }
+
+  tabla.innerHTML = "";
+
+  for (const pago of lista) {
+    const enlace = await obtenerEnlaceComprobante(pago.comprobante_url);
+
+    const fila = document.createElement("tr");
+
+    fila.innerHTML = `
+      <td>${escapar(pago.fecha_pago)}</td>
+      <td>${escapar(pago.proveedor_nombre)}</td>
+      <td>${escapar(pago.concepto || "")}</td>
+      <td>${escapar(pago.tipo_pago || "")}</td>
+      <td>${formato(pago.valor)}</td>
+      <td>
+        ${enlace
+          ? `<a href="${escapar(enlace)}" target="_blank" rel="noopener">Ver comprobante</a>`
+          : "Sin comprobante"}
+      </td>
+      <td class="no-print">
+        <button class="edit" data-editar="${escapar(pago.id)}">Editar</button>
+      </td>
+    `;
+
+    tabla.appendChild(fila);
+  }
+}
+
+async function obtenerProveedor(nombre, identificacion) {
+  let consulta = db.from("proveedores").select("id");
+
+  if (identificacion.trim()) {
+    consulta = consulta.eq("identificacion", identificacion.trim());
+  } else {
+    consulta = consulta.eq("nombre", nombre.trim());
+  }
+
+  const { data, error } = await consulta.limit(1);
+
+  if (error) throw error;
+
+  if (data && data.length > 0) {
+    return data[0].id;
+  }
+
+  const { data: nuevo, error: errorInsertar } = await db
+    .from("proveedores")
+    .insert({
+      nombre: nombre.trim(),
+      identificacion: identificacion.trim() || null
+    })
+    .select("id")
+    .single();
+
+  if (errorInsertar) throw errorInsertar;
+
+  return nuevo.id;
+}
+
+async function subirComprobante(archivo) {
+  const nombreLimpio = archivo.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const ruta = Date.now() + "-" + nombreLimpio;
+
+  const { error } = await db.storage
+    .from(BUCKET)
+    .upload(ruta, archivo, {
+      cacheControl: "3600",
+      upsert: false
+    });
+
+  if (error) throw error;
+
+  return ruta;
+}
+
+document.getElementById("paymentForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const boton = document.getElementById("btnGuardar");
+  boton.disabled = true;
+  boton.textContent = "Guardando...";
+  mostrarMensaje("");
+
+  try {
+    const id = document.getElementById("pagoId").value;
+    const nombre = document.getElementById("proveedor").value.trim();
+    const identificacion = document.getElementById("nit").value.trim();
+    const archivo = document.getElementById("comprobante").files[0];
+
+    const proveedorId = await obtenerProveedor(nombre, identificacion);
+
+    let rutaComprobante = null;
+
+    if (id) {
+      const pagoActual = pagos.find(p => p.id === id);
+      rutaComprobante = pagoActual?.comprobante_url || null;
+    }
+
+    if (archivo) {
+      rutaComprobante = await subirComprobante(archivo);
+    }
+
+    const registro = {
+      proveedor_id: proveedorId,
+      proveedor_nombre: nombre,
+      concepto: document.getElementById("referencia").value.trim()
+        || document.getElementById("descripcion").value.trim()
+        || "Pago a proveedor",
+      tipo_pago: document.getElementById("medio").value,
+      valor: Number(document.getElementById("valorPago").value),
+      fecha_pago: document.getElementById("fecha").value,
+      observaciones: document.getElementById("descripcion").value.trim() || null,
+      comprobante_url: rutaComprobante
+    };
+
+    let resultado;
+
+    if (id) {
+      resultado = await db
+        .from("pagos")
+        .update(registro)
+        .eq("id", id);
+    } else {
+      resultado = await db
+        .from("pagos")
+        .insert(registro);
+    }
+
+    if (resultado.error) throw resultado.error;
+
+    document.getElementById("paymentForm").reset();
+    document.getElementById("pagoId").value = "";
+    document.getElementById("tituloFormulario").textContent = "Registrar nuevo pago";
+    document.getElementById("btnGuardar").textContent = "Guardar pago";
+    document.getElementById("btnCancelar").style.display = "none";
+
+    mostrarMensaje(id ? "Pago actualizado correctamente." : "Pago registrado correctamente.");
+
+    await cargarPagos();
+
+  } catch (error) {
+    console.error(error);
+    mostrarMensaje("No se pudo guardar el pago: " + error.message, true);
+  } finally {
+    boton.disabled = false;
+    boton.textContent = document.getElementById("pagoId").value
+      ? "Actualizar pago"
+      : "Guardar pago";
+  }
 });
-localStorage.setItem('onnixPagos',JSON.stringify(pagos));
-e.target.reset();
-render();
-alert('Pago registrado correctamente');
+
+document.getElementById("historial").addEventListener("click", event => {
+  const boton = event.target.closest("[data-editar]");
+  if (!boton) return;
+
+  const pago = pagos.find(p => p.id === boton.dataset.editar);
+  if (!pago) return;
+
+  document.getElementById("pagoId").value = pago.id;
+  document.getElementById("proveedor").value = pago.proveedor_nombre || "";
+  document.getElementById("nit").value = "";
+  document.getElementById("fecha").value = pago.fecha_pago || "";
+  document.getElementById("valorPago").value = pago.valor || "";
+  document.getElementById("medio").value = pago.tipo_pago || "Transferencia";
+  document.getElementById("referencia").value = pago.concepto || "";
+  document.getElementById("descripcion").value = pago.observaciones || "";
+
+  document.getElementById("tituloFormulario").textContent = "Editar pago";
+  document.getElementById("btnGuardar").textContent = "Actualizar pago";
+  document.getElementById("btnCancelar").style.display = "inline-block";
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
 });
-render();
+
+document.getElementById("btnCancelar").addEventListener("click", () => {
+  document.getElementById("paymentForm").reset();
+  document.getElementById("pagoId").value = "";
+  document.getElementById("tituloFormulario").textContent = "Registrar nuevo pago";
+  document.getElementById("btnGuardar").textContent = "Guardar pago";
+  document.getElementById("btnCancelar").style.display = "none";
+  mostrarMensaje("");
+});
+
+document.getElementById("buscar").addEventListener("input", actualizarVista);
+document.getElementById("filtroFecha").addEventListener("change", actualizarVista);
+
+cargarPagos();
 </script>
+
 </body>
 </html>
+
