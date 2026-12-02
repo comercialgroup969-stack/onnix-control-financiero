@@ -1,0 +1,100 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ONNIX | Control Financiero</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f5f9;color:#202b3c}
+header{background:#17243b;color:white;padding:25px 7%}
+header h1{margin:0;font-size:25px}
+header p{color:#b8c6d9;margin-bottom:0}
+main{max-width:1100px;margin:30px auto;padding:0 18px}
+.card{background:white;padding:24px;border-radius:12px;margin-bottom:22px;box-shadow:0 3px 15px #17243b12}
+h2{font-size:19px;margin-top:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:15px}
+label{display:block;font-size:13px;font-weight:bold;margin:12px 0 6px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #d9dfE8;border-radius:7px;font-size:14px}
+button{background:#1767c2;color:white;border:0;padding:12px 20px;border-radius:7px;cursor:pointer;font-weight:bold;margin-top:15px}
+button:hover{background:#104e96}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:12px;text-align:left;border-bottom:1px solid #eee}
+th{background:#f3f6fa}
+.table-wrap{overflow-x:auto}
+.amount{font-size:24px;font-weight:bold;color:#1767c2}
+small{color:#65738a}
+</style>
+</head>
+<body>
+<header>
+<h1>ONNIX | CONTROL FINANCIERO</h1>
+<p>Gestión y seguimiento de pagos a proveedores</p>
+</header>
+<main>
+<section class="card">
+<h2>Resumen de pagos</h2>
+<div class="grid">
+<div><small>Total de pagos registrados</small><div class="amount" id="total">0</div></div>
+<div><small>Valor pagado</small><div class="amount" id="valor">$0</div></div>
+</div>
+</section>
+<section class="card">
+<h2>Registrar nuevo pago</h2>
+<form id="paymentForm">
+<div class="grid">
+<div><label>Proveedor</label><input id="proveedor" required placeholder="Nombre del proveedor"></div>
+<div><label>NIT / Identificación</label><input id="nit" placeholder="NIT o documento"></div>
+<div><label>Fecha de pago</label><input id="fecha" type="date" required></div>
+<div><label>Valor pagado ($)</label><input id="valorPago" type="number" min="1" required placeholder="0"></div>
+<div><label>Medio de pago</label><select id="medio"><option>Transferencia</option><option>Nequi</option><option>Daviplata</option><option>Efectivo</option><option>Otro</option></select></div>
+<div><label>Referencia / Factura</label><input id="referencia" placeholder="Número de factura"></div>
+</div>
+<label>Descripción</label>
+<textarea id="descripcion" rows="2" placeholder="Detalle del pago"></textarea>
+<label>Comprobante de pago (PDF o imagen)</label>
+<input id="comprobante" type="file" accept=".pdf,image/*">
+<button type="submit">Guardar pago</button>
+</form>
+</section>
+<section class="card">
+<h2>Historial de pagos</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Fecha</th><th>Proveedor</th><th>Referencia</th><th>Medio</th><th>Valor</th><th>Comprobante</th></tr></thead>
+<tbody id="historial"><tr><td colspan="6">No hay pagos registrados</td></tr></tbody>
+</table>
+</div>
+<button onclick="window.print()">Imprimir historial</button>
+</section>
+</main>
+<script>
+let pagos=JSON.parse(localStorage.getItem('onnixPagos')||'[]');
+const formato=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(n);
+function render(){
+document.getElementById('total').textContent=pagos.length;
+document.getElementById('valor').textContent=formato(pagos.reduce((s,p)=>s+Number(p.valor),0));
+document.getElementById('historial').innerHTML=pagos.length?pagos.map(p=>`<tr><td>${p.fecha}</td><td>${p.proveedor}</td><td>${p.referencia}</td><td>${p.medio}</td><td>${formato(p.valor)}</td><td>${p.archivo||'Sin archivo'}</td></tr>`).join(''):'<tr><td colspan="6">No hay pagos registrados</td></tr>';
+}
+document.getElementById('paymentForm').addEventListener('submit',e=>{
+e.preventDefault();
+const f=document.getElementById('comprobante').files[0];
+pagos.push({
+proveedor:document.getElementById('proveedor').value,
+nit:document.getElementById('nit').value,
+fecha:document.getElementById('fecha').value,
+valor:document.getElementById('valorPago').value,
+medio:document.getElementById('medio').value,
+referencia:document.getElementById('referencia').value,
+archivo:f?f.name:''
+});
+localStorage.setItem('onnixPagos',JSON.stringify(pagos));
+e.target.reset();
+render();
+alert('Pago registrado correctamente');
+});
+render();
+</script>
+</body>
+</html>
