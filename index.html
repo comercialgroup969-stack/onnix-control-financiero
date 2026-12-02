@@ -99,13 +99,21 @@ Los pagos y comprobantes se guardan en la base de datos en línea.
 </div>
 
 <div>
+<label>Tipo de pago *</label>
+<select id="tipoPago" required>
+<option value="ANTICIPO">ANTICIPO</option>
+<option value="PAGO TOTAL">PAGO TOTAL</option>
+</select>
+</div>
+
+<div>
 <label>Medio de pago *</label>
 <select id="medio" required>
-<option value="Transferencia">Transferencia</option>
-<option value="Nequi">Nequi</option>
-<option value="Daviplata">Daviplata</option>
-<option value="Efectivo">Efectivo</option>
-<option value="Otro">Otro</option>
+<option value="TRANSFERENCIA">TRANSFERENCIA</option>
+<option value="NEQUI">NEQUI</option>
+<option value="DAVIPLATA">DAVIPLATA</option>
+<option value="EFECTIVO">EFECTIVO</option>
+<option value="OTRO">OTRO</option>
 </select>
 </div>
 
@@ -154,7 +162,8 @@ Los pagos y comprobantes se guardan en la base de datos en línea.
 <th>Fecha</th>
 <th>Proveedor</th>
 <th>Referencia</th>
-<th>Medio</th>
+<th>Tipo de pago</th>
+<th>Medio de pago</th>
 <th>Valor</th>
 <th>Comprobante</th>
 <th class="no-print">Acción</th>
@@ -162,7 +171,7 @@ Los pagos y comprobantes se guardan en la base de datos en línea.
 </thead>
 
 <tbody id="historial">
-<tr><td colspan="7">Cargando pagos...</td></tr>
+<tr><td colspan="8">Cargando pagos...</td></tr>
 </tbody>
 </table>
 </div>
@@ -213,7 +222,7 @@ async function cargarPagos(){
 
 const tabla=document.getElementById("historial");
 
-tabla.innerHTML='<tr><td colspan="7">Cargando pagos...</td></tr>';
+tabla.innerHTML='<tr><td colspan="8">Cargando pagos...</td></tr>';
 
 const {data,error}=await db
 .from("pagos")
@@ -221,7 +230,7 @@ const {data,error}=await db
 .order("fecha_pago",{ascending:false});
 
 if(error){
-tabla.innerHTML='<tr><td colspan="7">No fue posible cargar los pagos.</td></tr>';
+tabla.innerHTML='<tr><td colspan="8">No fue posible cargar los pagos.</td></tr>';
 mostrarMensaje("Error al consultar los pagos: "+error.message,true);
 return;
 }
@@ -283,7 +292,7 @@ async function dibujarTabla(lista){
 const tabla=document.getElementById("historial");
 
 if(!lista.length){
-tabla.innerHTML='<tr><td colspan="7">No hay pagos para mostrar.</td></tr>';
+tabla.innerHTML='<tr><td colspan="8">No hay pagos para mostrar.</td></tr>';
 return;
 }
 
@@ -300,6 +309,7 @@ fila.innerHTML=`
 <td>${escapar(pago.proveedor_nombre)}</td>
 <td>${escapar(pago.concepto||"")}</td>
 <td>${escapar(pago.tipo_pago||"")}</td>
+<td>${escapar(pago.medio_pago||"")}</td>
 <td>${formato(pago.valor)}</td>
 <td>
 ${enlace
@@ -417,7 +427,9 @@ concepto:document.getElementById("referencia").value.trim()
 ||document.getElementById("descripcion").value.trim()
 ||"Pago a proveedor",
 
-tipo_pago:document.getElementById("medio").value,
+tipo_pago:document.getElementById("tipoPago").value,
+
+medio_pago:document.getElementById("medio").value,
 
 valor:Number(document.getElementById("valorPago").value),
 
@@ -501,7 +513,9 @@ document.getElementById("fecha").value=pago.fecha_pago||"";
 
 document.getElementById("valorPago").value=pago.valor||"";
 
-document.getElementById("medio").value=pago.tipo_pago||"Transferencia";
+document.getElementById("tipoPago").value=pago.tipo_pago||"ANTICIPO";
+
+document.getElementById("medio").value=pago.medio_pago||"TRANSFERENCIA";
 
 document.getElementById("referencia").value=pago.concepto||"";
 
